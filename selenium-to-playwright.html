@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Selenium → Playwright Converter</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Syne:wght@400;600;800&display=swap');
+
+:root {
+  --bg: #0d0f12;
+  --surface: #13161c;
+  --surface2: #1a1e27;
+  --border: #222636;
+  --accent: #00e5ff;
+  --accent2: #6366f1;
+  --green: #22d3a5;
+  --warn: #f59e0b;
+  --red: #f43f5e;
+  --text: #e2e8f0;
+  --muted: #4a5568;
+  --muted2: #718096;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(99,102,241,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 110%, rgba(0,229,255,0.05) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+header {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; gap: 14px;
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(13,15,18,0.9);
+  backdrop-filter: blur(12px);
+}
+
+.logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent2) 0%, var(--accent) 100%);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+  box-shadow: 0 0 18px rgba(99,102,241,0.4);
+}
+
+.title-block h1 {
+  font-size: 16px; font-weight: 800;
+  background: linear-gradient(90deg, #e2e8f0, var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; letter-spacing: -0.3px;
+}
+.title-block p {
+  font-size: 11px; color: var(--muted2);
+  font-family: 'JetBrains Mono', monospace; margin-top: 1px;
+}
+
+.header-pills { margin-left: auto; display: flex; gap: 8px; }
+.pill {
+  font-size: 10px; font-family: 'JetBrains Mono', monospace;
+  padding: 3px 10px; border-radius: 20px; border: 1px solid; letter-spacing: 0.4px;
+}
+.pill-green { border-color: rgba(34,211,165,0.3); color: var(--green); background: rgba(34,211,165,0.07); }
+.pill-blue  { border-color: rgba(0,229,255,0.25);  color: var(--accent); background: rgba(0,229,255,0.06); }
+
+main {
+  position: relative; z-index: 10;
+  max-width: 1440px; margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+
+.toolbar {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.toolbar-label {
+  font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  color: var(--muted2); text-transform: uppercase; letter-spacing: 1px;
+}
+.seg {
+  display: flex; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+}
+.seg-btn {
+  padding: 6px 14px; font-size: 12px;
+  font-family: 'JetBrains Mono', monospace; font-weight: 600;
+  background: transparent; border: none; color: var(--muted2);
+  cursor: pointer; transition: all 0.15s;
+}
+.seg-btn.active { background: var(--accent2); color: #fff; }
+.seg-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
+
+.convert-btn {
+  margin-left: auto; padding: 9px 26px;
+  background: linear-gradient(135deg, var(--accent2), #818cf8);
+  border: none; border-radius: 8px; color: #fff;
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; gap: 8px;
+  transition: all 0.2s; box-shadow: 0 4px 20px rgba(99,102,241,0.35);
+}
+.convert-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(99,102,241,0.5); }
+.convert-btn:active { transform: translateY(0); }
+
+.examples {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.ex-label { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+.ex-chip {
+  padding: 4px 12px; font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--muted2); border-radius: 5px; cursor: pointer; transition: all 0.15s;
+}
+.ex-chip:hover { border-color: var(--accent2); color: var(--text); background: rgba(99,102,241,0.1); }
+
+.grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+}
+
+.panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+  display: flex; flex-direction: column; height: 500px;
+  transition: border-color 0.2s;
+}
+.panel:focus-within { border-color: rgba(99,102,241,0.4); }
+
+.panel-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; background: var(--surface2);
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; }
+.dot-y { background: var(--warn); }
+.dot-g { background: var(--green); }
+
+.panel-title {
+  font-size: 12px; font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.3px; flex: 1;
+}
+.tag {
+  font-size: 10px; font-family: 'JetBrains Mono', monospace;
+  padding: 2px 7px; border-radius: 4px; border: 1px solid; margin-left: 6px;
+}
+.tag-in  { border-color: rgba(245,158,11,0.3); color: var(--warn);  background: rgba(245,158,11,0.08); }
+.tag-out { border-color: rgba(34,211,165,0.3); color: var(--green); background: rgba(34,211,165,0.07); }
+
+.panel-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted2); font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  padding: 3px 10px; border-radius: 5px; cursor: pointer; transition: all 0.15s;
+}
+.panel-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+textarea {
+  flex: 1; width: 100%; background: transparent;
+  border: none; outline: none; color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px; line-height: 1.75;
+  padding: 14px 16px; resize: none; tab-size: 2;
+}
+textarea::placeholder { color: var(--muted); }
+textarea[readonly] { cursor: default; }
+
+.stats-bar {
+  display: none; gap: 16px; align-items: center;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border); background: var(--surface2);
+}
+.stat { font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--muted2); }
+.stat span { color: var(--green); font-weight: 700; }
+
+.changes-wrap {
+  margin-top: 14px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: none;
+}
+.changes-wrap.show { display: block; }
+
+.changes-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+.changes-head h3 {
+  font-size: 11px; font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px; color: var(--accent); text-transform: uppercase;
+}
+.changes-count {
+  background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.2);
+  color: var(--accent); font-size: 10px;
+  font-family: 'JetBrains Mono', monospace; padding: 1px 7px; border-radius: 10px;
+}
+
+.changes-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px; padding: 12px;
+}
+.change-item {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 12px;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.ci-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+.ci-from { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #f87171; text-decoration: line-through; opacity: 0.85; }
+.ci-to   { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--green); margin-top: 2px; }
+.ci-desc { font-size: 11px; color: var(--muted2); margin-top: 3px; }
+
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--green); color: #0d1117;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+  padding: 10px 18px; border-radius: 8px; z-index: 1000;
+  opacity: 0; transform: translateY(8px); transition: all 0.25s; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 800px) {
+  .grid { grid-template-columns: 1fr; }
+  header { padding: 16px; }
+  main { padding: 14px 14px 32px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡</div>
+  <div class="title-block">
+    <h1>Selenium → Playwright Converter</h1>
+    <p>offline rule-based engine · no api key · no server needed</p>
+  </div>
+  <div class="header-pills">
+    <span class="pill pill-green">✓ Offline</span>
+    <span class="pill pill-blue">4 Languages</span>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <span class="toolbar-label">Output Lang</span>
+    <div class="seg" id="langSeg">
+      <button class="seg-btn active" data-lang="TypeScript">TypeScript</button>
+      <button class="seg-btn" data-lang="JavaScript">JavaScript</button>
+      <button class="seg-btn" data-lang="Python">Python</button>
+      <button class="seg-btn" data-lang="Java">Java</button>
+    </div>
+    <button class="convert-btn" id="convertBtn">⚡ Convert</button>
+  </div>
+
+  <div class="examples">
+    <span class="ex-label">Load example:</span>
+    <button class="ex-chip" onclick="loadEx('saucedemo')">SauceDemo Java ★</button>
+    <button class="ex-chip" onclick="loadEx('login')">Login (JS)</button>
+    <button class="ex-chip" onclick="loadEx('form')">Form fill (Python)</button>
+    <button class="ex-chip" onclick="loadEx('wait')">Waits (JS)</button>
+    <button class="ex-chip" onclick="loadEx('xpath')">XPath (Python)</button>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="dot dot-y"></div>
+        <div class="panel-title">Selenium Script <span class="tag tag-in">INPUT</span></div>
+        <button class="panel-btn" onclick="clearAll()">Clear</button>
+      </div>
+      <textarea id="input" placeholder="// Paste your Selenium script here...
+// Supports Java, Python, JavaScript
+//
+// Load an example above and click ⚡ Convert!"></textarea>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="dot dot-g"></div>
+        <div class="panel-title">Playwright Script <span class="tag tag-out" id="outTag">TypeScript</span></div>
+        <button class="panel-btn" onclick="copyOut()">Copy</button>
+      </div>
+      <textarea id="output" readonly placeholder="// Converted Playwright script appears here...
+//
+// Click ⚡ Convert to transform instantly.
+// No API key. No internet. Works offline."></textarea>
+      <div class="stats-bar" id="statsBar">
+        <span class="stat">Rules applied: <span id="statRules">0</span></span>
+        <span class="stat">Output lines: <span id="statLines">0</span></span>
+        <span class="stat">Imports: <span id="statImports">0</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="changes-wrap" id="changesWrap">
+    <div class="changes-head">
+      <h3>🔍 Conversion Summary</h3>
+      <span class="changes-count" id="changesCount">0 changes</span>
+    </div>
+    <div class="changes-grid" id="changesGrid"></div>
+  </div>
+</main>
+
+<div class="toast" id="toast">✓ Copied to clipboard!</div>
+
+<script>
+// ── EXAMPLES ─────────────────────────────────
+const EXAMPLES = {
+  saucedemo: `import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.testng.Assert;
+import org.testng.annotations.*;
+import java.time.Duration;
+
+public class SauceDemoLoginTest {
+    WebDriver driver;
+
+    @BeforeMethod
+    public void setup() {
+        driver = new ChromeDriver();
+        driver.manage().window().maximize();
+    }
+
+    @Test
+    public void testValidLogin() {
+        driver.get("https://www.saucedemo.com");
+        driver.findElement(By.id("user-name")).sendKeys("standard_user");
+        driver.findElement(By.id("password")).sendKeys("secret_sauce");
+        driver.findElement(By.id("login-button")).click();
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.className("inventory_list")));
+        Assert.assertTrue(driver.getCurrentUrl().contains("inventory"));
+    }
+
+    @Test
+    public void testInvalidLogin() {
+        driver.get("https://www.saucedemo.com");
+        driver.findElement(By.id("user-name")).sendKeys("wrong_user");
+        driver.findElement(By.id("password")).sendKeys("wrong_pass");
+        driver.findElement(By.id("login-button")).click();
+        WebElement errorMsg = driver.findElement(By.cssSelector("[data-test='error']"));
+        Assert.assertTrue(errorMsg.isDisplayed());
+        Assert.assertTrue(errorMsg.getText().contains("Username and password do not match"));
+    }
+
+    @AfterMethod
+    public void teardown() {
+        if (driver != null) driver.quit();
+    }
+}`,
+
+  login: `const { Builder, By, until } = require('selenium-webdriver');
+
+async function loginTest() {
+  const driver = new Builder().forBrowser('chrome').build();
+  await driver.get('https://saucedemo.com');
+  await driver.findElement(By.id('user-name')).sendKeys('standard_user');
+  await driver.findElement(By.id('password')).sendKeys('secret_sauce');
+  await driver.findElement(By.id('login-button')).click();
+  await driver.wait(until.urlContains('inventory'), 10000);
+  const list = await driver.findElement(By.className('inventory_list'));
+  console.assert(await list.isDisplayed(), 'Not visible');
+  await driver.quit();
+}
+loginTest();`,
+
+  form: `from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import Select, WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+
+driver = webdriver.Chrome()
+driver.get("https://example.com/form")
+driver.find_element(By.NAME, "first_name").send_keys("John")
+driver.find_element(By.NAME, "last_name").send_keys("Doe")
+select = Select(driver.find_element(By.ID, "country"))
+select.select_by_visible_text("India")
+driver.find_element(By.XPATH, "//button[@type='submit']").click()
+wait = WebDriverWait(driver, 10)
+wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, ".success-msg")))
+assert "Success" in driver.page_source
+driver.quit()`,
+
+  wait: `const { Builder, By, until } = require('selenium-webdriver');
+
+async function waitTest() {
+  const driver = new Builder().forBrowser('chrome').build();
+  await driver.get('https://example.com');
+  await driver.wait(until.elementLocated(By.css('.modal')), 5000);
+  const el = await driver.findElement(By.css('.modal-title'));
+  await driver.wait(until.elementIsVisible(el), 5000);
+  const text = await el.getText();
+  const url = await driver.getCurrentUrl();
+  const title = await driver.getTitle();
+  await driver.sleep(2000);
+  await driver.navigate().back();
+  await driver.navigate().refresh();
+  await driver.quit();
+}
+waitTest();`,
+
+  xpath: `from selenium import webdriver
+from selenium.webdriver.common.by import By
+
+driver = webdriver.Chrome()
+driver.maximize_window()
+driver.get("https://example.com")
+driver.find_element(By.XPATH, "//div[@class='header']//a[text()='Login']").click()
+driver.find_element(By.XPATH, "//input[@placeholder='Email']").send_keys("test@mail.com")
+driver.find_element(By.CSS_SELECTOR, "button.btn-primary").click()
+elements = driver.find_elements(By.XPATH, "//ul[@id='items']/li")
+print(len(elements))
+driver.find_element(By.LINK_TEXT, "Sign Out").click()
+driver.quit()`
+};
+
+// ── CONVERSION RULES ─────────────────────────
+const RULES = [
+  // Navigation
+  { re: /driver\.get\(([^)]+)\)/g,                    rep: 'page.navigate($1)',         icon:'🌐', from:'driver.get()',           to:'page.navigate()',       desc:'Navigate to URL' },
+  { re: /driver\.navigate\(\)\.back\(\)/g,             rep: 'page.goBack()',             icon:'⬅️', from:'navigate().back()',      to:'page.goBack()',         desc:'Go back' },
+  { re: /driver\.navigate\(\)\.forward\(\)/g,          rep: 'page.goForward()',          icon:'➡️', from:'navigate().forward()',   to:'page.goForward()',      desc:'Go forward' },
+  { re: /driver\.navigate\(\)\.refresh\(\)/g,          rep: 'page.reload()',             icon:'🔄', from:'navigate().refresh()',   to:'page.reload()',         desc:'Reload page' },
+  { re: /driver\.getCurrentUrl\(\)/g,                  rep: 'page.url()',                icon:'🔗', from:'getCurrentUrl()',        to:'page.url()',            desc:'Current URL' },
+  { re: /driver\.getTitle\(\)/g,                       rep: 'page.title()',              icon:'📄', from:'getTitle()',             to:'page.title()',          desc:'Page title' },
+
+  // Locators
+  { re: /\.findElement\(By\.id\(([^)]+)\)\)/g,         rep: '.locator("#" + $1)',        icon:'🎯', from:'By.id()',                to:'locator("#id")',        desc:'ID → CSS locator' },
+  { re: /\.findElements\(By\.id\(([^)]+)\)\)/g,        rep: '.locator("#" + $1).all()',  icon:'🎯', from:'findElements By.id()',   to:'locator().all()',       desc:'Multiple by ID' },
+  { re: /\.findElement\(By\.cssSelector\(([^)]+)\)\)/g,rep: '.locator($1)',              icon:'🎨', from:'By.cssSelector()',       to:'locator(css)',          desc:'CSS selector' },
+  { re: /\.findElements\(By\.cssSelector\(([^)]+)\)\)/g,rep:'.locator($1).all()',        icon:'🎨', from:'findElements cssSelector',to:'locator().all()',      desc:'Multiple by CSS' },
+  { re: /\.findElement\(By\.xpath\(([^)]+)\)\)/g,      rep: '.locator("xpath=" + $1)',   icon:'🔍', from:'By.xpath()',             to:'locator("xpath=")',     desc:'XPath selector' },
+  { re: /\.findElements\(By\.xpath\(([^)]+)\)\)/g,     rep: '.locator("xpath=" + $1).all()', icon:'🔍', from:'findElements xpath', to:'locator().all()',      desc:'Multiple by XPath' },
+  { re: /\.findElement\(By\.name\(([^)]+)\)\)/g,       rep: '.locator("[name=" + $1 + "]")', icon:'📝', from:'By.name()',         to:'locator([name])',       desc:'Name attribute' },
+  { re: /\.findElement\(By\.className\(([^)]+)\)\)/g,  rep: '.locator("." + $1)',        icon:'🏷️', from:'By.className()',        to:'locator(".class")',     desc:'Class selector' },
+  { re: /\.findElements\(By\.className\(([^)]+)\)\)/g, rep: '.locator("." + $1).all()', icon:'🏷️', from:'findElements className', to:'locator().all()',      desc:'Multiple by class' },
+  { re: /\.findElement\(By\.linkText\(([^)]+)\)\)/g,   rep: '.getByRole("link", new Page.GetByRoleOptions().setName($1))', icon:'🔗', from:'By.linkText()', to:'getByRole("link")', desc:'Link by text' },
+  { re: /\.findElement\(By\.tagName\(([^)]+)\)\)/g,    rep: '.locator($1)',              icon:'🏷️', from:'By.tagName()',           to:'locator(tag)',          desc:'Tag name' },
+
+  // Actions
+  { re: /\.sendKeys\(([^)]+)\)/g,   rep: '.fill($1)',          icon:'⌨️', from:'.sendKeys()',   to:'.fill()',          desc:'Type text into field' },
+  { re: /\.getText\(\)/g,           rep: '.textContent()',     icon:'📖', from:'.getText()',    to:'.textContent()',   desc:'Get element text' },
+  { re: /\.getAttribute\(([^)]+)\)/g, rep: '.getAttribute($1)', icon:'🏷️', from:'.getAttribute()', to:'.getAttribute()', desc:'Get attribute' },
+  { re: /\.isDisplayed\(\)/g,       rep: '.isVisible()',       icon:'👁️', from:'.isDisplayed()',to:'.isVisible()',     desc:'Visibility check' },
+  { re: /\.isEnabled\(\)/g,         rep: '.isEnabled()',       icon:'✅', from:'.isEnabled()',  to:'.isEnabled()',     desc:'Enabled check' },
+  { re: /\.isSelected\(\)/g,        rep: '.isChecked()',       icon:'☑️', from:'.isSelected()', to:'.isChecked()',     desc:'Checked state' },
+  { re: /\.submit\(\)/g,            rep: '.press("Enter")',    icon:'↩️', from:'.submit()',     to:'.press("Enter")', desc:'Submit form' },
+
+  // Waits
+  { re: /driver\.sleep\((\d+)\)/g,              rep: 'page.waitForTimeout($1)',   icon:'⏱️', from:'driver.sleep()',     to:'page.waitForTimeout()', desc:'Fixed wait (ms)' },
+  { re: /Thread\.sleep\((\d+)\)/g,              rep: 'page.waitForTimeout($1)',   icon:'⏱️', from:'Thread.sleep()',     to:'page.waitForTimeout()', desc:'Thread sleep → timeout' },
+  { re: /WebDriverWait[^\n;]+;?/g,              rep: '// Playwright auto-waits — WebDriverWait not needed', icon:'⏳', from:'WebDriverWait', to:'auto-wait', desc:'Playwright waits automatically' },
+  { re: /wait\.until\(ExpectedConditions\.[^\n;]+\)/g, rep: '// auto-wait built-in', icon:'⏳', from:'wait.until(EC.*)', to:'built-in auto-wait', desc:'EC replaced by auto-wait' },
+  { re: /until\.elementLocated\(([^)]+)\)/g,    rep: 'page.waitForSelector($1)',  icon:'⏳', from:'until.elementLocated()', to:'waitForSelector()', desc:'Wait for element' },
+  { re: /until\.elementIsVisible\([^)]+\)/g,    rep: '{ state: "visible" }',      icon:'👁️', from:'until.elementIsVisible()', to:'waitFor visible', desc:'Wait for visible' },
+  { re: /until\.urlContains\(([^)]+)\)/g,       rep: 'page.waitForURL("**" + $1 + "**")', icon:'🔗', from:'until.urlContains()', to:'page.waitForURL()', desc:'Wait for URL' },
+  { re: /Duration\.ofSeconds\(\d+\)/g,          rep: '',                          icon:'⏱️', from:'Duration.ofSeconds()', to:'(removed)',            desc:'Timeout in launch options' },
+
+  // Assertions
+  { re: /Assert\.assertTrue\(([^,)]+)\.isVisible\(\)\)/g, rep: 'assertThat($1).isVisible()', icon:'✅', from:'Assert.assertTrue(isVisible)', to:'assertThat().isVisible()', desc:'Visibility assertion' },
+  { re: /Assert\.assertTrue\(([^,)]+)\.isDisplayed\(\)\)/g, rep: 'assertThat($1).isVisible()', icon:'✅', from:'Assert.assertTrue(isDisplayed)', to:'assertThat().isVisible()', desc:'Visibility assertion' },
+  { re: /Assert\.assertTrue\(([^.]+)\.contains\(([^)]+)\)\)/g, rep: 'assertThat(page).hasURL(Pattern.compile($2))', icon:'✅', from:'Assert.assertTrue(contains)', to:'assertThat().hasURL()', desc:'URL contains assertion' },
+  { re: /Assert\.assertTrue\(([^)]+)\)/g,       rep: 'assertThat($1).isTrue()',   icon:'✅', from:'Assert.assertTrue()',  to:'assertThat().isTrue()',  desc:'Truthy assertion' },
+  { re: /Assert\.assertEquals\(([^,]+),\s*([^)]+)\)/g, rep: 'assertThat($1).isEqualTo($2)', icon:'🟰', from:'Assert.assertEquals()', to:'assertThat().isEqualTo()', desc:'Equality assertion' },
+  { re: /Assert\.assertFalse\(([^)]+)\)/g,      rep: 'assertThat($1).isFalse()',  icon:'❌', from:'Assert.assertFalse()', to:'assertThat().isFalse()', desc:'False assertion' },
+
+  // Driver lifecycle
+  { re: /driver\s*=\s*new ChromeDriver\(\);/g,  rep: 'Playwright playwright = Playwright.create();\n        Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(false));\n        Page page = browser.newPage();', icon:'🚀', from:'new ChromeDriver()', to:'playwright.chromium().launch()', desc:'Browser launch' },
+  { re: /driver\.manage\(\)\.window\(\)\.maximize\(\);?/g, rep: '// window maximized via launch options', icon:'🪟', from:'window().maximize()', to:'launch options', desc:'Window size in launch' },
+  { re: /driver\.quit\(\);?/g,  rep: 'browser.close();\n        playwright.close();', icon:'🚪', from:'driver.quit()', to:'browser.close()', desc:'Close browser' },
+  { re: /driver\.close\(\);?/g, rep: 'page.close();', icon:'🚪', from:'driver.close()', to:'page.close()', desc:'Close page' },
+
+  // Imports & annotations
+  { re: /import org\.openqa\.selenium[^\n]*\n/g, rep: '', icon:'📦', from:'selenium imports', to:'playwright imports', desc:'Update import statements' },
+  { re: /import org\.testng[^\n]*\n/g,           rep: '', icon:'📦', from:'testng imports', to:'playwright imports', desc:'Update TestNG imports' },
+  { re: /import java\.time[^\n]*\n/g,            rep: '', icon:'📦', from:'java.time import', to:'(removed)', desc:'Duration import removed' },
+  { re: /@BeforeMethod/g, rep: '@BeforeEach', icon:'🔧', from:'@BeforeMethod', to:'@BeforeEach', desc:'TestNG → JUnit5 annotation' },
+  { re: /@AfterMethod/g,  rep: '@AfterEach',  icon:'🔧', from:'@AfterMethod',  to:'@AfterEach',  desc:'TestNG → JUnit5 annotation' },
+  { re: /\bWebDriver\b/g, rep: 'Page',        icon:'🔄', from:'WebDriver',     to:'Page',        desc:'WebDriver → Playwright Page' },
+  { re: /\bWebElement\b/g,rep: 'Locator',     icon:'🔄', from:'WebElement',    to:'Locator',     desc:'WebElement → Locator' },
+];
+
+// ── CONVERT ENGINE ───────────────────────────
+function doConvert(input, lang) {
+  let code = input;
+  const applied = [];
+  const seen = new Set();
+
+  for (const rule of RULES) {
+    rule.re.lastIndex = 0;
+    if (rule.re.test(code)) {
+      rule.re.lastIndex = 0;
+      const next = code.replace(rule.re, rule.rep);
+      if (next !== code) {
+        code = next;
+        const key = rule.from;
+        if (!seen.has(key)) { seen.add(key); applied.push(rule); }
+      }
+    }
+    rule.re.lastIndex = 0;
+  }
+
+  // Language-specific finalization
+  code = finalize(code, lang);
+
+  return { code, applied };
+}
+
+function finalize(code, lang) {
+  // Add correct imports at top
+  let header = '';
+
+  // Strip remaining old imports
+  code = code
+    .replace(/import org\.openqa\.selenium[^\n]*\n/g, '')
+    .replace(/import org\.testng[^\n]*\n/g, '')
+    .replace(/import java\.time[^\n]*\n/g, '')
+    .replace(/from selenium[^\n]*\n/g, '')
+    .replace(/const\s+\{[^}]+\}\s*=\s*require\(['"]selenium-webdriver['"]\)[^\n]*\n/g, '');
+
+  if (lang === 'TypeScript') {
+    header = `import { chromium, Page, Locator, Browser } from 'playwright';
+import { expect } from '@playwright/test';
+
+`;
+    // Wrap in async IIFE if no test/describe block
+    if (!code.includes('test(') && !code.includes('describe(') && !code.includes('async function')) {
+      code = `(async () => {\n  const browser = await chromium.launch({ headless: false });\n  const page = await browser.newPage();\n\n` + code + `\n})();`;
+    }
+  } else if (lang === 'JavaScript') {
+    header = `const { chromium } = require('playwright');
+const { expect } = require('@playwright/test');
+
+`;
+    if (!code.includes('async function') && !code.includes('(async')) {
+      code = `(async () => {\n  const browser = await chromium.launch({ headless: false });\n  const page = await browser.newPage();\n\n` + code + `\n})();`;
+    }
+  } else if (lang === 'Python') {
+    header = `# pip install playwright
+# playwright install
+from playwright.sync_api import sync_playwright, expect
+
+`;
+    // Wrap if not already
+    if (!code.includes('sync_playwright') && !code.includes('def ')) {
+      code = `with sync_playwright() as p:\n    browser = p.chromium.launch(headless=False)\n    page = browser.new_page()\n\n` + indent(code, '    ') + `\n\n    browser.close()`;
+    }
+    // Python method style
+    code = code
+      .replace(/page\.navigate\(([^)]+)\)/g, 'page.goto($1)')
+      .replace(/\.fill\(/g, '.fill(')
+      .replace(/\.textContent\(\)/g, '.text_content()')
+      .replace(/\.isVisible\(\)/g, '.is_visible()')
+      .replace(/\.isEnabled\(\)/g, '.is_enabled()')
+      .replace(/\.isChecked\(\)/g, '.is_checked()')
+      .replace(/\.getAttribute\(/g, '.get_attribute(')
+      .replace(/\.waitFor\(/g, '.wait_for(')
+      .replace(/page\.waitForTimeout\(/g, 'page.wait_for_timeout(')
+      .replace(/page\.waitForSelector\(/g, 'page.wait_for_selector(')
+      .replace(/page\.goBack\(\)/g, 'page.go_back()')
+      .replace(/page\.goForward\(\)/g, 'page.go_forward()')
+      .replace(/\.all\(\)/g, '.all()')
+      .replace(/browser\.close\(\)/g, 'browser.close()');
+  } else if (lang === 'Java') {
+    header = `import com.microsoft.playwright.*;
+import com.microsoft.playwright.options.*;
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import java.util.regex.Pattern;
+
+`;
+  }
+
+  return header + code.replace(/\n{3,}/g, '\n\n');
+}
+
+function indent(code, prefix) {
+  return code.split('\n').map(l => l ? prefix + l : l).join('\n');
+}
+
+// ── UI ───────────────────────────────────────
+let selectedLang = 'TypeScript';
+
+document.querySelectorAll('.seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedLang = btn.dataset.lang;
+    document.getElementById('outTag').textContent = selectedLang;
+  });
+});
+
+function loadEx(key) {
+  document.getElementById('input').value = EXAMPLES[key];
+  document.getElementById('output').value = '';
+  document.getElementById('changesWrap').classList.remove('show');
+  document.getElementById('statsBar').style.display = 'none';
+}
+
+function clearAll() {
+  document.getElementById('input').value = '';
+  document.getElementById('output').value = '';
+  document.getElementById('changesWrap').classList.remove('show');
+  document.getElementById('statsBar').style.display = 'none';
+}
+
+function copyOut() {
+  const v = document.getElementById('output').value;
+  if (!v) return;
+  navigator.clipboard.writeText(v);
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+document.getElementById('convertBtn').addEventListener('click', () => {
+  const input = document.getElementById('input').value.trim();
+  if (!input) { alert('Paste a Selenium script or load an example first!'); return; }
+
+  const { code, applied } = doConvert(input, selectedLang);
+  document.getElementById('output').value = code;
+
+  // Stats
+  document.getElementById('statRules').textContent = applied.length;
+  document.getElementById('statLines').textContent = code.split('\n').length;
+  document.getElementById('statImports').textContent = { TypeScript:2, JavaScript:2, Python:3, Java:4 }[selectedLang] || 2;
+  document.getElementById('statsBar').style.display = 'flex';
+
+  // Summary
+  if (applied.length) {
+    document.getElementById('changesCount').textContent = applied.length + ' changes';
+    document.getElementById('changesGrid').innerHTML = applied.map(r => `
+      <div class="change-item">
+        <div class="ci-icon">${r.icon}</div>
+        <div>
+          <div class="ci-from">${escHtml(r.from)}</div>
+          <div class="ci-to">${escHtml(r.to)}</div>
+          <div class="ci-desc">${escHtml(r.desc)}</div>
+        </div>
+      </div>`).join('');
+    document.getElementById('changesWrap').classList.add('show');
+  }
+});
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Load default example
+loadEx('saucedemo');
+</script>
+</body>
+</html>
